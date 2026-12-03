@@ -82,8 +82,8 @@ parts:
     #  * downloads node
     #  * `npm pack`
     # `npm pack` only tars the dist, it does not actually build anything.  We
-    # need to run `npm run build`.  Instead, we use `plugin: nil` and add node via
-    # build-snaps.
+    # need to run the build script (with pnpm, as upstream does).  Instead, we use
+    # `plugin: nil` and add node via build-snaps.
     plugin: nil
     source: https://github.com/filebrowser/filebrowser.git
     source-tag: v2.32.0
