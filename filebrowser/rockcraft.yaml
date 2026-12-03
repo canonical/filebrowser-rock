@@ -1,10 +1,13 @@
+# Based on https://github.com/filebrowser/filebrowser/blob/v2.32.0/Dockerfile
+# Based on https://github.com/filebrowser/filebrowser/blob/v2.32.0/go.mod
+# Based on https://github.com/filebrowser/filebrowser/blob/v2.32.0/frontend/package.json
 # Developer note: See CONTRIBUTING.md for instructions on how to maintain this image and 
 # how builds theirs
 # This rock reproduces the build defined upstream for:
-# https://github.com/filebrowser/filebrowser/tree/v2.27.0
+# https://github.com/filebrowser/filebrowser/tree/v2.32.0
 name: filebrowser
-base: ubuntu@22.04
-version: 2.27.0
+base: ubuntu@26.04
+version: 2.32.0
 summary: An image for the filebrowser tool
 description: |
   filebrowser is an interface for managing files, usable in a container
@@ -48,7 +51,7 @@ parts:
   healthcheck:
     plugin: nil
     source: https://github.com/filebrowser/filebrowser.git
-    source-tag: v2.27.0
+    source-tag: v2.32.0
     override-build: |
       cp healthcheck.sh $CRAFT_PART_INSTALL/healthcheck.sh
     stage-packages:
@@ -64,7 +67,7 @@ parts:
   add-config:
     plugin: nil
     source: https://github.com/filebrowser/filebrowser.git
-    source-tag: v2.27.0
+    source-tag: v2.32.0
     build-packages:
       - jq
     override-build: |
@@ -83,18 +86,24 @@ parts:
     # build-snaps.
     plugin: nil
     source: https://github.com/filebrowser/filebrowser.git
-    source-tag: v2.27.0
+    source-tag: v2.32.0
     # tried to use source-subdir, but override-build ignores it.  Maybe source-subdir is
     # implemented as part of the default build step?
     # source-subdir: frontend
     build-snaps:
-      - node/18/stable
+      - node/22/stable
     override-build: |
       cd frontend
 
+      # Install pnpm at the version pinned in package.json's packageManager field,
+      # into a writable prefix (the node snap's own prefix is read-only)
+      PNPM_SPEC=$(node -p "require('./package.json').packageManager.split('+')[0]")
+      npm install --global --prefix "$CRAFT_PART_BUILD/.pnpm" "$PNPM_SPEC"
+      export PATH="$CRAFT_PART_BUILD/.pnpm/bin:$PATH"
+
       # Build the frontend
-      npm ci
-      npm run build
+      pnpm install --frozen-lockfile
+      pnpm run build
       # TODO: Is there a native way to do this?  Or do I lose this behaviour by 
       # doing override-build?
       mkdir -p $CRAFT_PART_INSTALL/frontend
@@ -114,9 +123,9 @@ parts:
     after:
       - frontend
     build-snaps:
-      - go/1.20/stable
+      - go/1.23/stable
     source: https://github.com/filebrowser/filebrowser.git
-    source-tag: v2.27.0
+    source-tag: v2.32.0
     build-environment:
       - CGO_ENABLED: 0
       - GOOS: linux
@@ -126,6 +135,9 @@ parts:
       # https://matrix.to/#/!NPPCseDHKRvSBMUEXN:ubuntu.com/$NGm6PTH62PVOjt2GtAAxzaGr_3BGap1COXcZUwx1voI?via=ubuntu.com&via=matrix.org
       mkdir -p frontend
       cp -r $CRAFT_STAGE/frontend/dist ./frontend/
+      # Pre-fetch Go modules with retries: proxy.golang.org downloads can fail
+      # transiently, and `craftctl default` runs `go mod download all` only once
+      for i in 1 2 3; do go mod download all && break; sleep 15; done
       craftctl default 
     organize:
       # go plugin by default puts its binaries in bin
