@@ -135,9 +135,6 @@ parts:
       # https://matrix.to/#/!NPPCseDHKRvSBMUEXN:ubuntu.com/$NGm6PTH62PVOjt2GtAAxzaGr_3BGap1COXcZUwx1voI?via=ubuntu.com&via=matrix.org
       mkdir -p frontend
       cp -r $CRAFT_STAGE/frontend/dist ./frontend/
-      # Pre-fetch Go modules with retries: proxy.golang.org downloads can fail
-      # transiently, and `craftctl default` runs `go mod download all` only once
-      for i in 1 2 3; do go mod download all && break; sleep 15; done
       craftctl default 
     organize:
       # go plugin by default puts its binaries in bin
