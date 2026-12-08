@@ -1,6 +1,6 @@
 ## Summary
 
-This rockcraft.yaml implements an image for the [filebrowser tool](github.com/filebrowser/filebrowser).
+This rockcraft.yaml implements an image for the [filebrowser tool](https://github.com/filebrowser/filebrowser).
 
 
 ## Developer notes
