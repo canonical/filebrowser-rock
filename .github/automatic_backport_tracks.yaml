@@ -1,6 +1,8 @@
 automatic_backport_tracks:
   - track/2.27
+  - track/2.32
 integration_branch_map:
   track/2.27:
     - track/1.10
+  track/2.32:
     - track/1.11
